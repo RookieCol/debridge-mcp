@@ -1,0 +1,164 @@
+import { z } from "zod";
+
+// DeBridge Types ref: https://dln.debridge.finance/v1.0/
+
+export interface deBridgeChainInfo {
+  chainId: string;
+  originalChainId: string;
+  chainName: string;
+}
+
+export interface deBridgeSupportedChainsResponse {
+  chains: deBridgeChainInfo[];
+}
+
+export interface deBridgeTokenInfo {
+  name: string;
+  symbol: string;
+  address: string;
+  decimals: number;
+  chainId?: string;
+}
+
+export interface deBridgeTokensInfoResponse {
+  tokens: Record<string, deBridgeTokenInfo>;
+}
+
+export interface deBridgeQuoteInput {
+  srcChainId: string;
+  srcChainTokenIn: string;
+  srcChainTokenInAmount: string;
+  dstChainId: string;
+  dstChainTokenOut: string;
+  dstChainTokenOutAmount?: string;
+  slippage?: number;
+  senderAddress?: string;
+}
+
+export interface deBridgeQuoteResponse {
+  estimation: {
+    srcChainTokenIn: {
+      amount: string;
+      tokenAddress: string;
+      decimals: number;
+      symbol: string;
+    };
+    dstChainTokenOut: {
+      amount: string;
+      tokenAddress: string;
+      decimals: number;
+      symbol: string;
+    };
+    fees: {
+      srcChainTokenIn: string;
+      dstChainTokenOut: string;
+    };
+  };
+}
+
+export interface deBridgeOrderInput {
+  accessToken?: string;
+  srcChainId: string;
+  srcChainTokenIn: string;
+  srcChainTokenInAmount: string;
+  dstChainId: string;
+  dstChainTokenOut: string;
+  dstChainTokenOutRecipient?: string;
+  account?: string;
+  dstChainTokenOutAmount?: string;
+  slippage?: number;
+  additionalTakerRewardBps?: number;
+  srcIntermediaryTokenAddress?: string;
+  dstIntermediaryTokenAddress?: string;
+  dstIntermediaryTokenSpenderAddress?: string;
+  intermediaryTokenUSDPrice?: number;
+  srcAllowedCancelBeneficiary?: string;
+  referralCode?: number;
+  affiliateFeePercent?: number;
+  affiliateFeeRecipient?: string;
+  srcChainOrderAuthorityAddress?: string;
+  srcChainRefundAddress?: string;
+  dstChainOrderAuthorityAddress?: string;
+  prependOperatingExpenses?: boolean;
+  deBridgeApp?: string;
+}
+
+export interface deBridgeOrderResponse {
+  tx: {
+    data: string;
+    to: string;
+    value: string;
+  };
+  estimation: any;
+  dstChainTokenOutAmount?: string;
+  feeBps?: string;
+  additionalTakerRewardBps?: number;
+  to?: string;
+  data?: string;
+  value?: string;
+  orderId?: string;
+  fixFee?: string;
+  protocolFee?: string;
+  userPoints?: number;
+  integratorPoints?: number;
+  estimatedTransactionFee?: {
+    total: string;
+    details: any;
+  };
+  protocolFeeApproximateUsdValue?: number;
+  usdPriceImpact?: number;
+  prependedOperatingExpenseCost?: string;
+  order?: {
+    approximateFulfillmentDelay?: number;
+    salt?: number;
+    metadata?: string;
+  };
+}
+
+export interface deBridgeOrderIdsResponse {
+  orderIds: string[];
+  errorCode?: number;
+  errorMessage?: string;
+}
+
+export interface deBridgeOrderStatusResponse {
+  orderId: string;
+  status:
+    | "None"
+    | "Created"
+    | "Fulfilled"
+    | "SentUnlock"
+    | "OrderCancelled"
+    | "SentOrderCancel"
+    | "ClaimedUnlock"
+    | "ClaimedOrderCancel";
+  srcChainTxHash?: string;
+  dstChainTxHash?: string;
+  orderLink?: string;
+  error?: string;
+}
+
+// Regular expressions for validating addresses
+export const SOLANA_ADDRESS_REGEX = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+export const EVM_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/;
+
+// Chain ID validation schema
+export const chainIdSchema = z.string().refine(
+  (val) => {
+    const num = Number.parseInt(val, 10);
+    if (num > 0 && num < 100000) {
+      return true;
+    }
+    if (num >= 100000000) {
+      return true;
+    }
+    if (num === 7565164) {
+      return true;
+    }
+    return false;
+  },
+  {
+    message: "Chain ID must be either 1-99999, 7565164 (Solana), or 100000000+",
+  },
+);
+
